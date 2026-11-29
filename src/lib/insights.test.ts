@@ -56,6 +56,16 @@ describe('coach', () => {
     }
   })
 
+  test('headline agrees with the comparison to recent form', () => {
+    for (const shot of uploads) {
+      const ctx = shotContext(shot, [...history, shot])
+      const recent = ctx.baseline.shots.reduce((total, other) => total + other.speedMph, 0) / ctx.baseline.shots.length
+      const { title } = shotHeadline(ctx)
+      if (shot.speedMph - recent <= -2.5) expect(title, `upload ${shot.id}`).not.toMatch(/usual range|A strong strike/)
+      if (shot.speedMph - recent >= 2.5) expect(title, `upload ${shot.id}`).not.toMatch(/under|softer/)
+    }
+  })
+
   test('gives three pieces of advice once there is history', () => {
     const latest = history[history.length - 1]
     const tags = recommendations(shotContext(latest, history)).map((advice) => advice.tag)

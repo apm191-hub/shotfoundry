@@ -64,6 +64,9 @@ const TYPE_ADJECTIVE: Record<TrajectoryType, string> = {
   'high-arch': 'high-arch',
 }
 
+/** How far from the recent average a shot must be before the headline says so. */
+const RECENT_FORM_GAP_MPH = 2.5
+
 const speedOf = (shot: Shot) => shot.speedMph
 const mph = (value: number) => formatNumber(Math.abs(value), 1)
 const degrees = (value: number) => `${formatNumber(value, 1)}°`
@@ -99,11 +102,16 @@ export function shotHeadline(ctx: ShotContext): Insight {
     }
   }
 
+  // Ranked against every logged shot, but the copy below compares with recent form,
+  // and recent form is faster than the three-month mix. Keep the two in agreement.
   let title: string
   if (beats >= 85) title = 'One of your hardest strikes yet'
-  else if (beats >= 60) title = 'A strong strike'
-  else if (beats >= 40) title = 'Right in your usual range'
-  else if (beats >= 15) title = 'A little under your usual power'
+  else if (beats >= 60) title = gap <= -RECENT_FORM_GAP_MPH ? 'Solid, just off your recent pace' : 'A strong strike'
+  else if (beats >= 40) {
+    if (gap <= -RECENT_FORM_GAP_MPH) title = 'A little under your recent form'
+    else if (gap >= RECENT_FORM_GAP_MPH) title = 'Above your recent form'
+    else title = 'Right in your usual range'
+  } else if (beats >= 15) title = 'A little under your usual power'
   else title = 'A softer strike than usual'
 
   let power: string
