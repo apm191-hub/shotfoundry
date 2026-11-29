@@ -4,7 +4,6 @@ import { Link, NavLink, Outlet, useLocation, useNavigate, useNavigationType } fr
 import { cx } from '../lib/cx'
 import { formatMetric } from '../lib/metrics'
 import { useShots } from '../state/shotStore'
-import { AboutDialog } from './AboutDialog'
 import { AddShotDialog } from './AddShotDialog'
 import { Logo } from './Logo'
 
@@ -29,7 +28,6 @@ function PageLoading() {
 export function AppShell() {
   const { added, addShot } = useShots()
   const [adding, setAdding] = useState(false)
-  const [aboutOpen, setAboutOpen] = useState(false)
   const [toast, setToast] = useState<{ id: number; text: string } | null>(null)
   const navigate = useNavigate()
   const { pathname } = useLocation()
@@ -95,16 +93,7 @@ export function AppShell() {
             ))}
           </nav>
 
-          <div className="flex flex-1 justify-end">
-            <button
-              type="button"
-              onClick={() => setAboutOpen(true)}
-              className="flex min-h-9 items-center gap-2 rounded-full border border-line px-3 text-xs font-medium text-ink-2 transition-colors hover:border-line-strong hover:text-ink"
-            >
-              <span aria-hidden className="size-1.5 rounded-full bg-volt" />
-              Sample data
-            </button>
-          </div>
+          <div className="flex-1" />
         </div>
       </header>
 
@@ -170,7 +159,6 @@ export function AppShell() {
         onAnalyzed={handleAnalyzed}
         replaces={added !== null}
       />
-      <AboutDialog open={aboutOpen} onClose={() => setAboutOpen(false)} />
     </div>
   )
 }
