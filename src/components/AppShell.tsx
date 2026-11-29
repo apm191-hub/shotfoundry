@@ -1,10 +1,11 @@
-import { CircleCheck, Plus, Target, TrendingUp, type LucideIcon } from 'lucide-react'
+import { CircleCheck, Plus, Share2, Target, TrendingUp, type LucideIcon } from 'lucide-react'
 import { Suspense, useEffect, useState } from 'react'
 import { Link, NavLink, Outlet, useLocation, useNavigate, useNavigationType } from 'react-router'
 import { cx } from '../lib/cx'
 import { formatMetric } from '../lib/metrics'
 import { useShots } from '../state/shotStore'
 import { AddShotDialog } from './AddShotDialog'
+import { ShareDialog } from './ShareDialog'
 import { Logo } from './Logo'
 
 const PAGES: { to: string; label: string; icon: LucideIcon; end: boolean }[] = [
@@ -28,6 +29,7 @@ function PageLoading() {
 export function AppShell() {
   const { added, addShot } = useShots()
   const [adding, setAdding] = useState(false)
+  const [sharing, setSharing] = useState(false)
   const [toast, setToast] = useState<{ id: number; text: string } | null>(null)
   const navigate = useNavigate()
   const { pathname } = useLocation()
@@ -93,7 +95,16 @@ export function AppShell() {
             ))}
           </nav>
 
-          <div className="flex-1" />
+          <div className="flex flex-1 justify-end">
+            <button
+              type="button"
+              onClick={() => setSharing(true)}
+              className="flex min-h-9 items-center gap-2 rounded-full border border-line px-3 text-xs font-medium text-ink-2 transition-colors hover:border-line-strong hover:text-ink"
+            >
+              <Share2 aria-hidden className="size-3.5" />
+              Share
+            </button>
+          </div>
         </div>
       </header>
 
@@ -153,6 +164,7 @@ export function AppShell() {
         ) : null}
       </div>
 
+      <ShareDialog open={sharing} onClose={() => setSharing(false)} />
       <AddShotDialog
         open={adding}
         onClose={() => setAdding(false)}

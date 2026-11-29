@@ -8,8 +8,10 @@ import { ShotProvider } from './state/ShotProvider'
 // The charting code loads apart from the first page.
 const loadPerformance = () => import('./pages/PerformancePage')
 const loadMetric = () => import('./pages/MetricPage')
+const loadShare = () => import('./pages/SharePage')
 const PerformancePage = lazy(loadPerformance)
 const MetricPage = lazy(loadMetric)
+const SharePage = lazy(loadShare)
 
 export default function App() {
   // Fetch the other pages once the first one has settled, so they open without a wait.
@@ -17,6 +19,7 @@ export default function App() {
     const timer = window.setTimeout(() => {
       void loadPerformance()
       void loadMetric()
+      void loadShare()
     }, 2000)
     return () => window.clearTimeout(timer)
   }, [])
@@ -30,6 +33,7 @@ export default function App() {
             <Route path="performance" element={<PerformancePage />} />
             <Route path="performance/shots/:number" element={<ShotPage />} />
             <Route path="performance/:slug" element={<MetricPage />} />
+            <Route path="share" element={<SharePage />} />
             <Route path="*" element={<Navigate to="/" replace />} />
           </Route>
         </Routes>
