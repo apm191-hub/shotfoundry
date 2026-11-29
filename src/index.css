@@ -1,0 +1,185 @@
+@import 'tailwindcss';
+
+@theme {
+  --font-sans: 'Figtree Variable', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --font-display: 'Outfit Variable', 'Figtree Variable', ui-sans-serif, system-ui, sans-serif;
+
+  /* Surfaces, darkest first. */
+  --color-bg: #080a0d;
+  --color-surface: #101318;
+  --color-raised: #181c23;
+  --color-line: #232831;
+  --color-line-strong: #343b48;
+
+  /* Text, strongest first. */
+  --color-ink: #f3f5f8;
+  --color-ink-2: #aab2bf;
+  --color-ink-3: #808998;
+
+  /* Brand accent, and the text that sits on it. */
+  --color-volt: #c6f135;
+  --color-volt-deep: #b2dc22;
+  --color-on-volt: #0b0d08;
+
+  /* One color per metric, used the same way everywhere. */
+  --color-velocity: #ff8a3d;
+  --color-acceleration: #9b8cff;
+  --color-force: #ff5c7a;
+  --color-angle: #3dd6f5;
+
+  /* A reading that slipped. Amber, not red: a dip is information, not an alarm. */
+  --color-down: #f6b94c;
+
+  --ease-soft: cubic-bezier(0.22, 1, 0.36, 1);
+
+  --animate-rise: rise 0.55s var(--ease-soft) both;
+  --animate-fade: fade 0.4s ease-out both;
+  --animate-glow: glow 1.4s ease-out both;
+  --animate-sheet: sheet 0.35s var(--ease-soft) both;
+  --animate-pop: pop 0.3s var(--ease-soft) both;
+  --animate-halo: halo 2.2s ease-out infinite;
+  --animate-shimmer: shimmer 1.6s linear infinite;
+
+  @keyframes rise {
+    from {
+      opacity: 0;
+      transform: translateY(12px);
+    }
+  }
+  @keyframes fade {
+    from {
+      opacity: 0;
+    }
+  }
+  @keyframes glow {
+    0% {
+      box-shadow:
+        0 0 0 1px rgb(198 241 53 / 0.75),
+        0 0 36px rgb(198 241 53 / 0.25);
+    }
+    100% {
+      box-shadow:
+        0 0 0 1px rgb(198 241 53 / 0),
+        0 0 36px rgb(198 241 53 / 0);
+    }
+  }
+  @keyframes sheet {
+    from {
+      opacity: 0;
+      transform: translateY(24px);
+    }
+  }
+  @keyframes pop {
+    from {
+      opacity: 0;
+      transform: scale(0.96);
+    }
+  }
+  @keyframes halo {
+    0% {
+      transform: scale(1);
+      opacity: 0.55;
+    }
+    70%,
+    100% {
+      transform: scale(2.6);
+      opacity: 0;
+    }
+  }
+  @keyframes shimmer {
+    to {
+      background-position: -200% 0;
+    }
+  }
+}
+
+@layer base {
+  html {
+    color-scheme: dark;
+    background: var(--color-bg);
+    scrollbar-gutter: stable;
+    -webkit-text-size-adjust: 100%;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  /* The page behind an open dialog stays put. */
+  html:has(dialog[open]) {
+    overflow: hidden;
+  }
+
+  body {
+    min-height: 100dvh;
+    font-family: var(--font-sans);
+    color: var(--color-ink);
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    text-rendering: optimizeLegibility;
+  }
+
+  /* Soft stadium light behind everything. */
+  body::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    z-index: -1;
+    pointer-events: none;
+    background:
+      radial-gradient(60rem 32rem at 12% -8%, rgb(198 241 53 / 0.075), transparent 62%),
+      radial-gradient(48rem 30rem at 96% -4%, rgb(61 214 245 / 0.06), transparent 60%);
+  }
+
+  button:not(:disabled),
+  summary,
+  label[for] {
+    cursor: pointer;
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--color-volt);
+    outline-offset: 2px;
+  }
+
+  ::selection {
+    background: rgb(198 241 53 / 0.28);
+  }
+
+  dialog::backdrop {
+    background: rgb(4 5 7 / 0.72);
+    backdrop-filter: blur(6px);
+    animation: fade 0.25s ease-out both;
+  }
+}
+
+/* Small capitals above a heading. */
+@utility eyebrow {
+  font-size: 0.6875rem;
+  line-height: 1rem;
+  font-weight: 600;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+}
+
+/* A figure meant to be read at a glance. */
+@utility figure {
+  font-family: var(--font-display);
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.025em;
+}
+
+/* Placeholder sheen while something loads. */
+@utility skeleton {
+  background: linear-gradient(100deg, var(--color-surface) 30%, var(--color-raised) 50%, var(--color-surface) 70%);
+  background-size: 200% 100%;
+  animation: var(--animate-shimmer);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  ::before,
+  ::after,
+  ::backdrop {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}
