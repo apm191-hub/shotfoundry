@@ -1,21 +1,20 @@
 /**
- * A share link reproduces shots without sending their trajectories.
+ * A share link reproduces shots without a server.
  *
- * History is fixed by the day it is anchored to. An added shot is fixed by the
- * seed it was drawn from. The link carries those, plus how many of the most
- * recent shots to show.
+ * History is fixed by the day it is anchored to. An added shot is the measured
+ * record, shortened so the link can carry it. The link also says how many of
+ * the most recent shots to show.
  */
 
 import { generateHistory, startOfDay } from './history'
-import { generateUploadShot } from './newShot'
 import type { Shot } from './shotModel'
+import { isShot } from './shotRecord'
 
 export const SHARE_MIN = 1
 export const SHARE_MAX = 100
 
 export interface ShareUpload {
-  seed: number
-  timestamp: number
+  shot: Shot
 }
 
 export interface ShareRequest {
@@ -27,14 +26,41 @@ export interface ShareRequest {
   upload: ShareUpload | null
 }
 
-const UPLOAD_PREFIX = 'upload-'
+const SHARE_PATH_POINTS = 40
 
-/** The seed baked into an added shot's id, if this shot came from videos. */
+/** The measured shot, if this row came from the two videos. */
 export function uploadOf(shot: Shot): ShareUpload | null {
-  if (shot.source !== 'upload' || !shot.id.startsWith(UPLOAD_PREFIX)) return null
-  const seed = Number(shot.id.slice(UPLOAD_PREFIX.length))
-  if (!Number.isInteger(seed) || seed < 0) return null
-  return { seed, timestamp: shot.timestamp }
+  if (shot.source !== 'upload') return null
+  return { shot }
+}
+
+function shorten(shot: Shot): Shot {
+  if (shot.path.length <= SHARE_PATH_POINTS) return shot
+  const last = shot.path.length - 1
+  const picked = new Set<number>([0, last])
+  for (let index = 1; index < SHARE_PATH_POINTS - 1; index += 1) {
+    picked.add(Math.round((last * index) / (SHARE_PATH_POINTS - 1)))
+  }
+  const path = [...picked].sort((left, right) => left - right).map((index) => shot.path[index])
+  return { ...shot, path }
+}
+
+function encodeShot(shot: Shot): string {
+  const bytes = new TextEncoder().encode(JSON.stringify(shorten(shot)))
+  let binary = ''
+  for (const byte of bytes) binary += String.fromCharCode(byte)
+  return btoa(binary).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '')
+}
+
+function decodeShot(value: string): Shot | null {
+  try {
+    const binary = atob(value.replace(/-/g, '+').replace(/_/g, '/'))
+    const bytes = Uint8Array.from(binary, (char) => char.charCodeAt(0))
+    const parsed: unknown = JSON.parse(new TextDecoder().decode(bytes))
+    return isShot(parsed) ? parsed : null
+  } catch {
+    return null
+  }
 }
 
 export function formatAnchor(day: Date): string {
@@ -57,12 +83,9 @@ function parseAnchor(value: string): Date | null {
 
 function parseUpload(value: string | null): ShareUpload | null | undefined {
   if (!value) return null
-  const match = /^(\d+)\.(\d+)$/.exec(value)
-  if (!match) return undefined
-  const seed = Number(match[1])
-  const timestamp = Number(match[2])
-  if (!Number.isSafeInteger(seed) || !Number.isSafeInteger(timestamp)) return undefined
-  return { seed, timestamp }
+  if (!value.startsWith('m.')) return undefined
+  const shot = decodeShot(value.slice(2))
+  return shot ? { shot } : undefined
 }
 
 /** The link's request for the most recent `count` shots in the log. */
@@ -77,7 +100,7 @@ export function shareHash(request: ShareRequest): string {
   const params = new URLSearchParams()
   params.set('n', String(request.count))
   params.set('a', formatAnchor(request.anchor))
-  if (request.upload) params.set('u', `${request.upload.seed}.${request.upload.timestamp}`)
+  if (request.upload) params.set('u', `m.${encodeShot(request.upload.shot)}`)
   return `/share?${params.toString()}`
 }
 
@@ -108,7 +131,7 @@ export interface SharedShots {
 /** Rebuilds the shots a link names. Nothing is written to the visitor's log. */
 export function resolveShare(request: ShareRequest): SharedShots {
   const history = generateHistory(request.anchor)
-  const added = request.upload ? generateUploadShot(request.upload.seed, request.upload.timestamp) : null
+  const added = request.upload ? request.upload.shot : null
   const shots = added ? [...history, added] : history
   return { shots, focus: shots.slice(-request.count) }
 }

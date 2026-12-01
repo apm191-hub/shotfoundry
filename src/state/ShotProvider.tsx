@@ -1,36 +1,25 @@
 import { useCallback, useMemo, useState, type ReactNode } from 'react'
 import { generateHistory, startOfDay } from '../lib/history'
-import { generateUploadShot } from '../lib/newShot'
-import { randomSeed } from '../lib/rng'
+import { UPLOAD_SHOT_NUMBER } from '../lib/newShot'
+import { isShot } from '../lib/shotRecord'
+import type { Shot } from '../lib/shotModel'
 import { ShotStoreContext, type ShotStore } from './shotStore'
 
 const STORAGE_KEY = 'shotfoundry:added-shot'
 
-/** Enough to rebuild the added shot exactly: shots are generated from a seed. */
-interface AddedShotRecord {
-  seed: number
-  timestamp: number
-}
-
-function isRecord(value: unknown): value is AddedShotRecord {
-  if (typeof value !== 'object' || value === null) return false
-  const { seed, timestamp } = value as Partial<AddedShotRecord>
-  return Number.isInteger(seed) && Number.isFinite(timestamp)
-}
-
-function readRecord(): AddedShotRecord | null {
+function readShot(): Shot | null {
   try {
     const stored: unknown = JSON.parse(localStorage.getItem(STORAGE_KEY) ?? 'null')
-    return isRecord(stored) ? { seed: stored.seed, timestamp: stored.timestamp } : null
+    // A seed from the old random shot cannot be rebuilt, so it is ignored.
+    return isShot(stored) && stored.source === 'upload' ? stored : null
   } catch {
-    // Storage is blocked or the entry is damaged: start from the logged history alone.
     return null
   }
 }
 
-function writeRecord(record: AddedShotRecord | null) {
+function writeShot(shot: Shot | null) {
   try {
-    if (record) localStorage.setItem(STORAGE_KEY, JSON.stringify(record))
+    if (shot) localStorage.setItem(STORAGE_KEY, JSON.stringify(shot))
     else localStorage.removeItem(STORAGE_KEY)
   } catch {
     // Storage is blocked: the change still holds until the page is closed.
@@ -38,29 +27,27 @@ function writeRecord(record: AddedShotRecord | null) {
 }
 
 export function ShotProvider({ children }: { children: ReactNode }) {
-  const [record, setRecord] = useState(readRecord)
+  const [added, setAdded] = useState(readShot)
   const [today] = useState(() => startOfDay(Date.now()))
 
-  const addShot = useCallback(() => {
-    const next = { seed: randomSeed(), timestamp: Date.now() }
-    writeRecord(next)
-    setRecord(next)
-    return generateUploadShot(next.seed, next.timestamp)
+  const addShot = useCallback((shot: Shot) => {
+    const next = { ...shot, number: UPLOAD_SHOT_NUMBER, source: 'upload' as const }
+    writeShot(next)
+    setAdded(next)
+    return next
   }, [])
 
   const removeAddedShot = useCallback(() => {
-    writeRecord(null)
-    setRecord(null)
+    writeShot(null)
+    setAdded(null)
   }, [])
 
   const store = useMemo<ShotStore>(() => {
-    const added = record ? generateUploadShot(record.seed, record.timestamp) : null
-    // The history always ends the day before the newest shot.
     const anchorDay = added ? startOfDay(added.timestamp) : today
     const history = generateHistory(anchorDay)
     const shots = added ? [...history, added] : history
     return { history, added, shots, latest: shots[shots.length - 1], anchorDay, addShot, removeAddedShot }
-  }, [record, today, addShot, removeAddedShot])
+  }, [added, today, addShot, removeAddedShot])
 
   return <ShotStoreContext value={store}>{children}</ShotStoreContext>
 }

@@ -1,9 +1,39 @@
 import { describe, expect, test } from 'vitest'
 import { generateHistory } from './history'
-import { generateUploadShot } from './newShot'
+import type { Shot } from './shotModel'
 import { parseShareParams, resolveShare, shareHash, shareRequest } from './share'
 
 const anchor = new Date(2026, 10, 29)
+
+function measuredShot(timestamp: number): Shot {
+  return {
+    id: 'upload-measured',
+    number: 101,
+    timestamp,
+    source: 'upload',
+    type: 'low-arch',
+    zone: 'lower-right',
+    speedMph: 28.4,
+    speedMs: 12.7,
+    accelMs2: 9.2,
+    forceN: 3.96,
+    launchAngleDeg: 12.1,
+    contactMs: 0,
+    start: { x: 1, y: 0.2, z: 0.2 },
+    entry: { x: 3.1, y: 11, z: 0.3 },
+    apex: { x: 2, y: 6, z: 1.5 },
+    distanceM: 11.2,
+    flightTimeS: 1.4,
+    bounces: [],
+    path: Array.from({ length: 8 }, (_, index) => ({
+      x: 1 + index * 0.25,
+      y: index * 1.4,
+      z: 0.4,
+      t: index / 10,
+      speed: 12,
+    })),
+  }
+}
 
 describe('share links', () => {
   test('reproduces the latest logged shot from the anchor day alone', () => {
@@ -19,11 +49,11 @@ describe('share links', () => {
 
   test('includes an added shot without changing the logged hundred', () => {
     const history = generateHistory(anchor)
-    const added = generateUploadShot(42, new Date(2026, 10, 29, 16, 45).getTime())
+    const added = measuredShot(new Date(2026, 10, 29, 16, 45).getTime())
     const request = shareRequest([...history, added], anchor, 100)
-    expect(request.upload).toEqual({ seed: 42, timestamp: added.timestamp })
+    expect(request.upload?.shot).toMatchObject({ id: added.id, speedMph: added.speedMph, zone: added.zone })
 
-    const shared = resolveShare(request)
+    const shared = resolveShare(parseShareParams(new URLSearchParams(shareHash(request).split('?')[1]))!)
     expect(shared.shots).toHaveLength(101)
     expect(shared.focus).toHaveLength(100)
     expect(shared.focus[0].number).toBe(2)

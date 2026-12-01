@@ -40,7 +40,7 @@ export default function SharePage() {
     shots: shared.shots,
     latest: shared.shots[shared.shots.length - 1],
     anchorDay: request.anchor,
-    addShot: () => selected,
+    addShot: (shot) => shot,
     removeAddedShot: () => {},
   }
 
