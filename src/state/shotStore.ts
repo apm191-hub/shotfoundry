@@ -12,7 +12,7 @@ export interface ShotStore {
   /** The day the charts end on: the added shot's day, or today. */
   anchorDay: Date
   /** Replaces the added shot with a newly analyzed one and returns it. */
-  addShot: () => Shot
+  addShot: (shot: Shot) => Shot
   removeAddedShot: () => void
 }
 

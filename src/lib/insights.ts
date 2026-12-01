@@ -138,6 +138,7 @@ export function metricNote(key: MetricKey, ctx: ShotContext): string {
   }
 
   if (key === 'acceleration') {
+    if (shot.contactMs <= 0) return `Peak change in speed along the flight was ${formatNumber(shot.accelMs2, 1)} m/s².`
     const usual = mean(baseline.shots.map((other) => other.contactMs))
     const gap = shot.contactMs - usual
     const contact = `${formatNumber(shot.contactMs, 1)} ms on the ball`
@@ -164,7 +165,7 @@ export function metricNote(key: MetricKey, ctx: ShotContext): string {
 export function trajectoryNote(shot: Shot): string {
   const fromLaunch = (point: Vec3) => Math.hypot(point.x - shot.start.x, point.y - shot.start.y)
 
-  if (shot.type === 'low-skip') {
+  if (shot.type === 'low-skip' && shot.bounces.length > 0) {
     const first = distance(fromLaunch(shot.bounces[0]))
     return shot.bounces.length === 1
       ? `Touched down ${first} out, then ran along the turf to the line.`
@@ -253,10 +254,27 @@ function powerAdvice(ctx: ShotContext): Recommendation {
   const firm = shot.contactMs <= crisp + 0.2
 
   if (shot.speedMph > best) {
+    const contactPhrase = shot.contactMs <= 0 ? '' : `, with your foot on the ball for ${contact}`
     return {
       tag: 'Power',
       title: 'Bottle this strike',
-      body: `${formatMetric('velocity', shot.speedMph)} is your fastest shot on record, ${mph(shot.speedMph - best)} mph past your old best, with your foot on the ball for ${contact}. Replay the 3D path, then repeat the same run-up on your next rep.`,
+      body: `${formatMetric('velocity', shot.speedMph)} is your fastest shot on record, ${mph(shot.speedMph - best)} mph past your old best${contactPhrase}. Replay the 3D path, then repeat the same run-up on your next rep.`,
+    }
+  }
+  if (shot.contactMs <= 0) {
+    if (gap >= 1.5) {
+      return {
+        tag: 'Power',
+        title: 'Repeat this contact',
+        body: `This strike beat your ${baseline.label} by ${mph(gap)} mph. Replay the path and repeat the same run-up on your next rep.`,
+      }
+    }
+    if (gap <= -1.5) {
+      return {
+        tag: 'Power',
+        title: 'Bring more speed into the ball',
+        body: `This strike came in ${mph(gap)} mph under your ${baseline.label}. The missing speed is in the approach: lengthen your last stride and plant level with the ball.`,
+      }
     }
   }
   if (gap >= 1.5) {
@@ -297,13 +315,22 @@ function techniqueAdvice(ctx: ShotContext): Recommendation {
   const usual =
     sameType.length >= MIN_HISTORY ? degrees(mean(sameType.map((other) => other.launchAngleDeg))) : null
 
-  if (shot.type === 'low-skip') {
+  if (shot.type === 'low-skip' && shot.bounces.length > 0) {
     const first = distance(Math.hypot(shot.bounces[0].x - shot.start.x, shot.bounces[0].y - shot.start.y))
     const [arch] = ANGLE_WINDOW['low-arch']
     return {
       tag: 'Technique',
       title: 'Get it off the turf',
       body: `At ${angle}, the ball touched down ${first} out and lost speed on every skip. Strike lower on the ball: a low arch starts at ${arch}° and carries its speed to the line.`,
+    }
+  }
+
+  if (shot.type === 'low-skip') {
+    const [arch] = ANGLE_WINDOW['low-arch']
+    return {
+      tag: 'Technique',
+      title: 'Get it off the turf',
+      body: `At ${angle}, this is a low skipping launch. Strike lower on the ball: a low arch starts at ${arch}° and carries its speed to the line.`,
     }
   }
 

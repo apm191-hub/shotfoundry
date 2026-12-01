@@ -3,6 +3,7 @@ import { Suspense, useEffect, useState } from 'react'
 import { Link, NavLink, Outlet, useLocation, useNavigate, useNavigationType } from 'react-router'
 import { cx } from '../lib/cx'
 import { formatMetric } from '../lib/metrics'
+import type { Shot } from '../lib/shotModel'
 import { useShots } from '../state/shotStore'
 import { AddShotDialog } from './AddShotDialog'
 import { ShareDialog } from './ShareDialog'
@@ -46,12 +47,12 @@ export function AppShell() {
     return () => window.clearTimeout(timer)
   }, [toast])
 
-  const handleAnalyzed = () => {
-    const shot = addShot()
+  const handleAnalyzed = (shot: Shot) => {
+    const addedShot = addShot(shot)
     setAdding(false)
     navigate('/')
     window.scrollTo(0, 0)
-    setToast({ id: shot.timestamp, text: `Shot ${shot.number} analyzed: ${formatMetric('velocity', shot.speedMph)}` })
+    setToast({ id: addedShot.timestamp, text: `Shot ${addedShot.number} analyzed: ${formatMetric('velocity', addedShot.speedMph)}` })
   }
 
   return (
